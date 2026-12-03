@@ -1,0 +1,197 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Arithmetic Resonance, Logarithmic Discrepancy, and Complete Resolution of Clark Kimberling's Conjectures on OEIS A356081"
+  description: >-
+    Complete, self-contained Lean 4 resolution of both conjectures posed by
+    Clark Kimberling on OEIS A356081 (July 26, 2022), together with a
+    quantitative theory of the associated fourfold Beatty intersection and
+    composition partitions (OEIS A356052 through A356059) and the companion
+    AMS LaTeX paper in paper/oeis_a356081.tex. Over four Mathlib imports
+    (Mathlib.Analysis.Real.Sqrt, Mathlib.Data.Nat.Log, Mathlib.Data.Nat.Nth,
+    and Mathlib.Data.Set.Card), let r = sqrt 2 (OEIS A001951), s = 1/2 + sqrt 2
+    (OEIS A137803), r' = 2 + sqrt 2 (OEIS A001952), and s' = (9 + 4 * sqrt 2)/7
+    (OEIS A137804); let a_{52}(k) (OEIS A356052) enumerate the Beatty
+    intersection B(r) cap B(s), let a_{56}(k) = floor(floor(k * s) * r)
+    (OEIS A356056) be the composite Beatty sequence, and put
+    Delta(k) = a_{56}(k) - a_{52}(k). Exploiting the rational relation
+    7/s - 8/r = -2, we reduce membership in OEIS A356052 to a single quadratic
+    rotation by gamma = (10 + sqrt 2)/14 = [0; 1, 4, 2, 2, ...] hitting a
+    nine-interval open window E_0 of density d_{52} = (18 * sqrt 2 - 15)/28,
+    strictly exceeding d_{56} = (4 - sqrt 2)/7 by the arithmetic resonance
+    defect Delta_* = (22 * sqrt 2 - 31)/28 > 0. Via the convergent
+    p_9/q_9 = 1801/2209, we prove Delta(k + 817) >= Delta(k) + 1 for all
+    k >= 1, a_{52}(k) < a_{56}(k) for all k >= 189, the exact 33-element
+    classification of OEIS A356081 with greatest term 188, and
+    min_{k >= 1} Delta(k) = -5 uniquely at {47, 52, 53}. Via a six-cell
+    classification of the unit-gap locus G_0, we prove a sharp radius-7
+    discrete intermediate value theorem yielding exact range
+    {Delta(k) : k >= 1} = {m in Z : m >= -5}, finiteness of every fiber, exact
+    consecutive-difference sets {1, 2, 3, 4}, {1, 2, 3}, and
+    {-3, -2, -1, 0, 1, 2}, explicit Ostrowski O(log X) discrepancy bounds, the
+    signed (+Delta_*, -Delta_*, -Delta_*, +Delta_*) fourfold partition law,
+    and linear drift Delta(k)/k -> (284 - 195 * sqrt 2)/282 > 0.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11B83", "11A55", "11J71", "11K38"]
+
+sources:
+  - title: "Arithmetic Resonance, Logarithmic Discrepancy, and Complete Resolution of Clark Kimberling's Conjectures on OEIS A356081"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a356081.tex"
+    relationship: "other"
+    note: "Original unconditional proof of both conjectures of Clark Kimberling on OEIS A356081 together with single-rotation resonance reduction, uniform convergent block drift, sharp radius-7 discrete intermediate value theorem, Ostrowski logarithmic discrepancy, signed fourfold resonance-defect law for OEIS A356052 through A356059, linear drift, and exact difference sets; formalized in OeisA356081.lean with AMS paper paper/oeis_a356081.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "OEIS A356081: Numbers k such that A356052(k) = A356056(k)"
+    authors:
+      - "Clark Kimberling"
+    type: "website"
+    location: "https://oeis.org/A356081"
+    relationship: "background"
+    note: "Source OEIS sequence A356081 (authored July 26, 2022, revision 4 of August 3, 2022, offset 1, together with companion sequences A356052 through A356059 of July 26, 2022), conjecturing (1) that A356081 is finite with greatest term 188, and (2) that {A356056(k) - A356052(k) : k >= 1} contains every integer >= -5."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over four Mathlib imports of all 16 exported
+    theorems: (1) intersection_partition_fourfold;
+    (2) composition_partition_fourfold; (3) single_rotation_resonance_iff;
+    (4) pell_block_strict_drift; (5) a356052_ostrowski_discrepancy;
+    (6) fourfold_resonance_defect_law; (7) asymptotic_slopes_and_linear_drift;
+    (8) discrete_ivt_radius_seven; (9) a356052_lt_a356056_of_gt_188;
+    (10) a356081_eq_terms; (11) a356081_conjecture_one;
+    (12) a356081Diff_min_and_minimizers; (13) a356081_conjecture_two;
+    (14) a356081Diff_fibers_finite; (15) exact_gap_and_difference_sets; and
+    (16) oeis_a356081 establishing both conjectures of Clark Kimberling.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS A356081 (Clark Kimberling, July 26, 2022); formalized directly over four Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the single-rotation resonance reduction, convergent block drift, six-cell radius-7 discrete intermediate value theorem, and Ostrowski discrepancy analysis, wrote OeisA356081.lean, and prepared paper/oeis_a356081.tex."
+
+fidelity:
+  divergences: >-
+    None. InBeattySet alpha x formalizes {floor(n * alpha) : n >= 1} with
+    slopeR = sqrt 2 (OEIS A001951) and slopeS = 1/2 + sqrt 2 (OEIS A137803);
+    InA356052 x formalizes B(r) cap B(s); a356052 k = Nat.nth InA356052 (k - 1)
+    formalizes the exact 1-indexed strictly increasing enumeration of OEIS
+    A356052 (verified to be infinite); a356056 k = floor(floor(k * s) * r)
+    formalizes OEIS A356056 = A001951(A137803(k)) for k >= 1; and oeis_a356081
+    proves verbatim finiteness and greatest element 188 of
+    {k >= 1 : a356052 k = a356056 k} together with attainment of every integer
+    m >= -5 by a356056 k - a356052 k for k >= 1.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all 16 exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity and term-by-term validation against live OEIS A356081 and A356052 through A356059, independent exact integer and Q(sqrt 2) verification of all tables, resonance windows, convergents, and gap-1 cells, and programmatic declaration-level alignment check against paper/oeis_a356081.tex."
+
+alignment:
+  namespace: "OeisA356081"
+  statements:
+    - source: "Theorem 1.1(1) (paper/oeis_a356081.tex); fourfold Beatty intersection partition"
+      lean: "OeisA356081.intersection_partition_fourfold"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves that OEIS A356052, A356053, A356054, and A356055 partition the positive integers."
+    - source: "Theorem 1.1(1) (paper/oeis_a356081.tex); fourfold Beatty composition partition"
+      lean: "OeisA356081.composition_partition_fourfold"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves that the positive-index ranges of OEIS A356056, A356057, A356058, and A356059 partition the positive integers."
+    - source: "Theorem 1.1(2) (paper/oeis_a356081.tex); single-rotation resonance equivalence"
+      lean: "OeisA356081.single_rotation_resonance_iff"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves that for every x >= 1, InA356052 x holds iff Int.fract (x * resonanceSlope) lies in the nine-interval window InResonanceWindow."
+    - source: "Theorem 1.2(1) (paper/oeis_a356081.tex); uniform convergent block drift"
+      lean: "OeisA356081.pell_block_strict_drift"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves a356081Diff (k + 817) >= a356081Diff k + 1 for every k >= 1 via p_9/q_9 = 1801/2209."
+    - source: "Theorem 1.4(1) (paper/oeis_a356081.tex); Ostrowski logarithmic discrepancy bound"
+      lean: "OeisA356081.a356052_ostrowski_discrepancy"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves |countUpTo InA356052 X - ((18 * sqrt 2 - 15)/28) * X| <= 26 * Nat.log 2 X + 30 for all X >= 1."
+    - source: "Theorem 1.4(2) (paper/oeis_a356081.tex); exact densities and fourfold resonance-defect law"
+      lean: "OeisA356081.fourfold_resonance_defect_law"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Establishes all eight Q(sqrt 2) natural densities of OEIS A356052 through A356059 and their (+Delta_*, -Delta_*, -Delta_*, +Delta_*) differences with Delta_* > 0."
+    - source: "Theorem 1.4(3) (paper/oeis_a356081.tex); asymptotic slopes and linear drift with logarithmic remainder"
+      lean: "OeisA356081.asymptotic_slopes_and_linear_drift"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves explicit O(log k) approximations and exact limits for a356052 k / k, a356056 k / k, and a356081Diff k / k -> (284 - 195 * sqrt 2)/282 > 0."
+    - source: "Theorem 1.3(2) (paper/oeis_a356081.tex); sharp radius-7 discrete intermediate value theorem"
+      lean: "OeisA356081.discrete_ivt_radius_seven"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves that every +2 jump from m - 1 to m + 1 at k >= 8 attains m at k - j or k + j for some 1 <= j <= 7."
+    - source: "Theorem 1.2(2) (paper/oeis_a356081.tex); strict dominance beyond index 188"
+      lean: "OeisA356081.a356052_lt_a356056_of_gt_188"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves a356052 k < a356056 k for every integer k >= 189."
+    - source: "Theorem 1.2(3) (paper/oeis_a356081.tex); complete 33-element enumeration of OEIS A356081"
+      lean: "OeisA356081.a356081_eq_terms"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves {k >= 1 : a356052 k = a356056 k} = a356081Terms."
+    - source: "Theorem 1.2(3) (paper/oeis_a356081.tex); resolution of Kimberling's Conjecture (1)"
+      lean: "OeisA356081.a356081_conjecture_one"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves finiteness, greatest element 188, and exact cardinality 33 of OEIS A356081."
+    - source: "Theorem 1.2(4) (paper/oeis_a356081.tex); global minimum and unique minimizer triple"
+      lean: "OeisA356081.a356081Diff_min_and_minimizers"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves a356081Diff k >= -5 for all k >= 1 with equality iff k in {47, 52, 53}."
+    - source: "Theorem 1.3(3) (paper/oeis_a356081.tex); strengthened resolution of Kimberling's Conjecture (2)"
+      lean: "OeisA356081.a356081_conjecture_two"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves {a356081Diff k : k >= 1} = {m in Z : -5 <= m}."
+    - source: "Theorem 1.3(3) (paper/oeis_a356081.tex); finiteness and nonemptiness of all fibers"
+      lean: "OeisA356081.a356081Diff_fibers_finite"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves every fiber {k >= 1 : a356081Diff k = m} is finite and is nonempty iff m >= -5."
+    - source: "Theorem 1.3(1) (paper/oeis_a356081.tex); exact consecutive-difference sets"
+      lean: "OeisA356081.exact_gap_and_difference_sets"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves the exact consecutive-difference sets {1, 2, 3, 4} for a356052, {1, 2, 3} for a356056, and {-3, -2, -1, 0, 1, 2} for a356081Diff."
+    - source: "Theorems 1.2(3) and 1.3(3) (paper/oeis_a356081.tex); combined resolution of OEIS A356081"
+      lean: "OeisA356081.oeis_a356081"
+      module: "OeisA356081"
+      status: "proved"
+      note: "Proves both Conjecture (1) and Conjecture (2) of Clark Kimberling on OEIS A356081."

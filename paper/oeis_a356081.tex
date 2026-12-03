@@ -1,0 +1,1118 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\calclayout
+\setlength{\emergencystretch}{1.5em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cZ}{\mathcal{Z}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\leandecl}[2]{\texttt{\detokenize{#1}} (\texttt{\#L#2})}
+
+\title[Arithmetic Resonance and OEIS A356081]{Arithmetic Resonance,
+Logarithmic Discrepancy, and Complete Resolution of Clark Kimberling's
+Conjectures on OEIS A356081}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 3, 2026}
+
+\subjclass[2020]{Primary 11B83; Secondary 11A55, 11J71, 11K38.}
+\keywords{Beatty sequences, complementary partitions, Beatty intersections,
+Beatty compositions, quadratic irrationals, arithmetic resonance, continued
+fractions, Ostrowski numeration, logarithmic discrepancy, discrete
+intermediate value theorem, OEIS A356081, Lean 4 formalization.}
+
+\begin{document}
+
+\begin{abstract}
+Let $r = \sqrt{2}$ and $s = \frac{1}{2} + \sqrt{2}$, with complementary
+Beatty slopes $r' = 2 + \sqrt{2}$ and $s' = \frac{9 + 4\sqrt{2}}{7}$, and set
+$u(n) = \lfloor n r \rfloor$ (OEIS A001951) and
+$v(n) = \lfloor n s \rfloor$ (OEIS A137803). Let $(a_{52}(k))_{k \ge 1}$
+(OEIS A356052) enumerate $\{u(n) : n \ge 1\} \cap \{v(n) : n \ge 1\}$ in
+increasing order, let $a_{56}(k) = u(v(k)) = \lfloor\lfloor k s \rfloor r\rfloor$
+(OEIS A356056), and write $\Delta(k) = a_{56}(k) - a_{52}(k)$. In OEIS
+A356081 (July 26, 2022), Clark Kimberling introduced the sequence of integers
+$k \ge 1$ with $a_{52}(k) = a_{56}(k)$ and conjectured that (1) it is finite
+with greatest term $188$, and (2) $\{\Delta(k) : k \ge 1\}$ contains every
+integer $m \ge -5$. We prove both conjectures unconditionally and give a
+complete quantitative analysis of $\Delta(k)$ and of the fourfold Kimberling
+intersection and composition partitions (OEIS A356052--A356059). The integer
+relation $7 / s - 8 / r = -2$ collapses membership in OEIS A356052 to a
+single rotation $\{x \gamma\} \in E_0$ of slope
+$\gamma = \frac{10 + \sqrt{2}}{14} = [0; 1, 4, \overline{2}]$ and a
+nine-interval open window $E_0 \subset (0, 1)$ of measure
+$d_{52} = \frac{18\sqrt{2} - 15}{28}$, exceeding
+$d_{56} = \frac{1}{r s} = \frac{4 - \sqrt{2}}{7}$ by
+$\Delta_* = \frac{22\sqrt{2} - 31}{28} > 0$, with fourfold signature
+$(+\Delta_*, -\Delta_*, -\Delta_*, +\Delta_*)$. The convergent
+$p_9 / q_9 = 1801 / 2209$ gives $\Delta(k + 817) \ge \Delta(k) + 1$ for all
+$k \ge 1$, yielding $a_{52}(k) < a_{56}(k)$ for $k \ge 189$, all $33$ terms
+of OEIS A356081 ending at $188$, and $\min_{k \ge 1} \Delta(k) = -5$ uniquely
+on $\{47, 52, 53\}$. A six-cell decomposition of
+$G_0 = E_0 \cap (E_0 - \gamma \bmod 1)$ yields a sharp radius-$7$ discrete
+intermediate value theorem, exact range $\{m \in \Z : m \ge -5\}$, finite
+fibers, exact difference sets $\{1, 2, 3, 4\}$, $\{1, 2, 3\}$, and
+$\{-3, -2, -1, 0, 1, 2\}$, Ostrowski $O(\log X)$ discrepancy bounds, and
+$\Delta(k)/k \to \frac{284 - 195\sqrt{2}}{282} > 0$. All results are
+formalized in Lean 4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Beatty intersection and composition partitions and OEIS A356081}\label{subsec:bg}
+
+For an irrational number $\alpha > 1$, the homogeneous \emph{Beatty sequence}
+is $(\lfloor n \alpha \rfloor)_{n \ge 1}$, with value set
+(\leandecl{InBeattySet}{55})
+\[
+  \cB(\alpha)
+  = \bigl\{\lfloor n \alpha \rfloor : n \in \N,\ n \ge 1\bigr\}
+  \subseteq \N_{\ge 1}.
+\]
+By the theorem of Rayleigh and Beatty \cite{Bea26} (see also Fraenkel
+\cite{Fra69} and Skolem \cite{Sko57}), when $\beta > 1$ is the complementary
+slope defined by $\frac{1}{\alpha} + \frac{1}{\beta} = 1$, the sets
+$\cB(\alpha)$ and $\cB(\beta)$ partition $\N_{\ge 1}$. Given two pairs of
+complementary irrational slopes $(r, r')$ and $(s, s')$ with
+$r, r', s, s' > 1$ and $\frac{1}{r} + \frac{1}{r'} = \frac{1}{s} +
+\frac{1}{s'} = 1$, define for $n \ge 1$
+\[
+  u(n) = \lfloor n r \rfloor, \qquad
+  u'(n) = \lfloor n r' \rfloor, \qquad
+  v(n) = \lfloor n s \rfloor, \qquad
+  v'(n) = \lfloor n s' \rfloor.
+\]
+As introduced by Clark Kimberling \cite{Kim22}, these two complementary pairs
+generate two canonical fourfold partitions of $\N_{\ge 1}$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item the \emph{intersection partition} into the four pairwise disjoint sets
+  $\cB(r) \cap \cB(s)$, $\cB(r) \cap \cB(s')$, $\cB(r') \cap \cB(s)$, and
+  $\cB(r') \cap \cB(s')$; and
+\item the \emph{composition partition} into the positive-index ranges of the
+  four strictly increasing composite sequences $u \circ v$, $u \circ v'$,
+  $u' \circ v$, and $u' \circ v'$.
+\end{enumerate}
+
+On July 26, 2022, Clark Kimberling \cite{Kim22} studied the quadratic system
+\[
+  r = \sqrt{2}, \qquad
+  s = \frac{1}{2} + \sqrt{2}, \qquad
+  r' = 2 + \sqrt{2}, \qquad
+  s' = \frac{9 + 4\sqrt{2}}{7},
+\]
+formalized as \leandecl{slopeR}{59}, \leandecl{slopeS}{63},
+\leandecl{compSlopeR}{67}, and \leandecl{compSlopeS}{71}. Here
+$u(n) = \lfloor n \sqrt{2} \rfloor$ is OEIS A001951 (with complement $u'$
+cataloged as OEIS A001952 by N. J. A. Sloane) and
+$v(n) = \lfloor n(\frac{1}{2} + \sqrt{2}) \rfloor$ is OEIS A137803 (with
+complement $v'$ cataloged as OEIS A137804 by Reinhard Zumkeller, February 11,
+2008). The four intersections $\cB(r) \cap \cB(s)$, $\cB(r) \cap \cB(s')$,
+$\cB(r') \cap \cB(s)$, and $\cB(r') \cap \cB(s')$ are OEIS A356052--A356055
+(\leandecl{InA356052}{85}, \leandecl{InA356053}{89},
+\leandecl{InA356054}{93}, \leandecl{InA356055}{97}), and the four
+compositions $u \circ v$, $u \circ v'$, $u' \circ v$, and $u' \circ v'$ are
+OEIS A356056--A356059 (\leandecl{a356056}{105}, \leandecl{a356057}{109},
+\leandecl{a356058}{113}, \leandecl{a356059}{117}) \cite{Kim22}.
+
+Let $(a_{52}(k))_{k \ge 1}$ denote the $1$-indexed strictly increasing
+enumeration of $\cB(r) \cap \cB(s)$ (OEIS A356052; \leandecl{a356052}{101}),
+let
+\[
+  a_{56}(k) = \bigl\lfloor\lfloor k s \rfloor r\bigr\rfloor
+  = \Bigl\lfloor\bigl\lfloor k\bigl(\tfrac{1}{2} + \sqrt{2}\bigr)\bigr\rfloor
+      \sqrt{2}\Bigr\rfloor
+  \qquad (k \ge 1)
+\]
+denote OEIS A356056, and define their signed difference
+(\leandecl{a356081Diff}{121})
+\[
+  \Delta(k) = a_{56}(k) - a_{52}(k) \in \Z \qquad (k \ge 1).
+\]
+(At $k = 0$, the formal definitions take $a_{52}(0) = a_{52}(1) = 1$ and
+$a_{56}(0) = 0$; all theorems below quantify over positive indices $k \ge 1$.)
+Whenever $1$, $1 / r$, and $1 / s$ are $\Q$-linearly independent,
+two-dimensional Kronecker--Weyl equidistribution \cite{Wey16} implies that
+$\cB(r) \cap \cB(s)$ has natural density $1 / (r s)$, identical to the
+density $1 / (r s)$ of $u \circ v$. In Kimberling's instance, however, both
+slopes lie in $\Q(\sqrt{2})$, and their reciprocals $1 / r = \sqrt{2} / 2$
+and $1 / s = (4\sqrt{2} - 2) / 7$ obey the primitive integer relation
+\begin{equation}\label{eq:resonance}
+  \frac{7}{s} - \frac{8}{r} = -2.
+\end{equation}
+As a result, $a_{52}(k)$ and $a_{56}(k)$ remain within distance $5$ and cross
+repeatedly for $1 \le k \le 188$, until a small positive resonance excess
+pushes $a_{56}(k)$ permanently above $a_{52}(k)$.
+
+In OEIS A356081 \cite{Kim22} (authored July 26, 2022; revision~4, August 3,
+2022), Clark Kimberling considered the coincidence set
+\[
+  \cZ = \bigl\{k \in \N : k \ge 1 \text{ and } a_{52}(k) = a_{56}(k)\bigr\},
+\]
+listed the $33$-element set (\leandecl{a356081Terms}{147})
+\begin{align}
+  \cZ_{33} = \{&1, 3, 4, 6, 8, 14, 16, 17, 22, 25, 27, 28, 30, 38, 40, 67,
+    68,\nonumber\\
+  &74, 78, 82, 102, 104, 109, 110, 112, 126, 128, 132, 136, 140, 160, 164,
+    188\},\label{eq:z33}
+\end{align}
+and posed two conjectures:
+\begin{itemize}[leftmargin=2.0em]
+\item \textbf{Conjecture (1)} (Clark Kimberling \cite{Kim22}). The sequence
+  OEIS A356081 is finite, with greatest term $188$.
+\item \textbf{Conjecture (2)} (Clark Kimberling \cite{Kim22}). The set
+  $\{a_{56}(k) - a_{52}(k) : k \ge 1\}$ contains every integer $m \ge -5$.
+\end{itemize}
+
+Although Sturmian words and first-order additive properties of a single
+quadratic Beatty sequence are decidable via Ostrowski-numeration automata
+\cite{AS03,SSZ26,Sha22}, the function $\Delta(k) = a_{56}(k) - a_{52}(k)$
+indexes $\cB(r) \cap \cB(s)$ by its cumulative rank $k = N_{52}(x)$ rather
+than by ambient position $x$, and the inverse density
+$d_{52}^{-1} = \frac{140 + 168\sqrt{2}}{141}$ differs algebraically from the
+composition slope $r s = 2 + \frac{\sqrt{2}}{2}$ (compare Boshernitzan and
+Fraenkel \cite{BF81} and Schaeffer, Shallit, and Zor\v{c}i\'c \cite{SSZ26}).
+
+\subsection{Main results}\label{subsec:main}
+
+Write $\{z\} = z - \lfloor z \rfloor \in [0, 1)$ for the fractional part of
+$z \in \R$. For a predicate $P \subseteq \N$ and $X \in \N$, define the
+counting function $N(P; X) = \#\{1 \le x \le X : P(x)\}$
+(\leandecl{countUpTo}{125}), writing $N_{52}(X) = N(\cB(r) \cap \cB(s); X)$,
+and denote the positive-index range $\{f(k) : k \ge 1\}$ of $f : \N \to \N$
+by \leandecl{InSeqRange}{129}. Introduce the \emph{universal resonance slope}
+(\leandecl{resonanceSlope}{76}) and \emph{arithmetic resonance defect}
+(\leandecl{resonanceDefect}{81})
+\[
+  \gamma = \frac{10 + \sqrt{2}}{14} = 0.8153009687\ldots,
+  \qquad
+  \Delta_* = \frac{22\sqrt{2} - 31}{28} = 0.0040249418\ldots > 0,
+\]
+where $\Delta_* > 0$ reflects the quadratic near-miss
+$2 \cdot 22^2 - 31^2 = 968 - 961 = 7 > 0$.
+
+\begin{theorem}[Fourfold partitions and single-rotation resonance reduction]\label{thm:res}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Every integer $x \ge 1$ belongs to a unique member of the four Beatty
+  intersections $\cB(r) \cap \cB(s)$, $\cB(r) \cap \cB(s')$,
+  $\cB(r') \cap \cB(s)$, $\cB(r') \cap \cB(s')$ (OEIS A356052--A356055;
+  \leandecl{intersection_partition_fourfold}{463}), and likewise to the
+  positive-index range of a unique member of the four compositions
+  $u \circ v$, $u \circ v'$, $u' \circ v$, $u' \circ v'$ (OEIS
+  A356056--A356059; \leandecl{composition_partition_fourfold}{476}).
+\item \textup{(\leandecl{single_rotation_resonance_iff}{689})}
+  The slope $\gamma$ obeys $\frac{1}{r} = 7\gamma - 5$ and
+  $\frac{1}{s} = 8\gamma - 6$. For every integer $x \ge 1$, one has
+  $x \in \cB(r) \cap \cB(s)$ if and only if $\{x \gamma\} \in E_0$, where the
+  window $E_0 = \bigsqcup_{i = 0}^{8} (L_i, R_i) \subset (0, 1)$
+  \textup{(\leandecl{InResonanceWindow}{135})} is the pairwise disjoint union
+  of the nine open intervals in Table~\ref{tab:E0}, of total Lebesgue measure
+  \[
+    d_{52} = \sum_{i = 0}^{8} (R_i - L_i)
+    = \frac{18\sqrt{2} - 15}{28} = 0.3734230043\ldots.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{The nine open components $(L_i, R_i)$ of $E_0$, their palindromic
+lengths, and per-interval hit floors $c_i$ at $q_9 = 2209$
+($\sum_{i = 0}^{8} c_i = 817$).}
+\label{tab:E0}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$i$ & Left endpoint $L_i$ & Right endpoint $R_i$ & Exact length $R_i - L_i$ & Decimal & $c_i$ \\
+\midrule
+$0$ & $\tfrac{9}{56} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{1}{8}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{1}{28}$ & $0.06530097$ & $143$ \\[2pt]
+$1$ & $\tfrac{2}{7} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{1}{4}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{1}{28}$ & $0.06530097$ & $143$ \\[2pt]
+$2$ & $\tfrac{3}{7} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{3}{8}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{3}{56}$ & $0.04744383$ & $104$ \\[2pt]
+$3$ & $\tfrac{4}{7} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{1}{2}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{1}{14}$ & $0.02958668$ & $65$ \\[2pt]
+$4$ & $\tfrac{37}{56} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{4}{7}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{5}{56}$ & $0.01172954$ & $25$ \\[2pt]
+$5$ & $\tfrac{5}{7} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{5}{8}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{5}{56}$ & $0.01172954$ & $25$ \\[2pt]
+$6$ & $\tfrac{11}{14} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{5}{7}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{1}{14}$ & $0.02958668$ & $65$ \\[2pt]
+$7$ & $\tfrac{51}{56} - \tfrac{\sqrt{2}}{14}$ & $\tfrac{6}{7}$ & $\tfrac{\sqrt{2}}{14} - \tfrac{3}{56}$ & $0.04744383$ & $104$ \\[2pt]
+$8$ & $\tfrac{29}{28} - \tfrac{\sqrt{2}}{14}$ & $1$ & $\tfrac{\sqrt{2}}{14} - \tfrac{1}{28}$ & $0.06530097$ & $143$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Block drift, resolution of Conjecture~(1), and global
+  minimizers]\label{thm:conj1}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{pell_block_strict_drift}{1511})}
+  For every integer $k \ge 1$, one has $\Delta(k + 817) \ge \Delta(k) + 1$.
+\item \textup{(\leandecl{a356052_lt_a356056_of_gt_188}{7328})}
+  For every integer $k \ge 189$, one has $a_{52}(k) < a_{56}(k)$, or
+  equivalently $\Delta(k) \ge 1$.
+\item \textup{(\leandecl{a356081_eq_terms}{7342},
+  \leandecl{a356081_conjecture_one}{7360})}
+  One has $\cZ = \cZ_{33}$; in particular, $\cZ$ is finite of cardinality
+  $|\cZ| = 33$ with greatest element $188$, where
+  $a_{52}(188) = a_{56}(188) = 507$ and
+  $a_{52}(189) = 509 < 510 = a_{56}(189)$.
+\item \textup{(\leandecl{a356081Diff_min_and_minimizers}{7375})}
+  For every integer $k \ge 1$, one has $\Delta(k) \ge -5$, with
+  \[
+    \bigl\{k \in \N : k \ge 1 \text{ and } \Delta(k) = -5\bigr\}
+    = \{47, 52, 53\},
+  \]
+  attained at $(a_{52}(k), a_{56}(k)) = (130, 125)$, $(145, 140)$, and
+  $(147, 142)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Radius-$7$ discrete IVT, resolution of Conjecture~(2), and
+  difference sets]\label{thm:conj2}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{exact_gap_and_difference_sets}{7534})}
+  The exact consecutive-difference sets on positive indices are
+  \begin{gather*}
+    \bigl\{a_{52}(k + 1) - a_{52}(k) : k \ge 1\bigr\} = \{1, 2, 3, 4\},
+    \qquad
+    \bigl\{a_{56}(k + 1) - a_{56}(k) : k \ge 1\bigr\} = \{1, 2, 3\}, \\
+    \bigl\{\Delta(k + 1) - \Delta(k) : k \ge 1\bigr\}
+    = \{-3, -2, -1, 0, 1, 2\}.
+  \end{gather*}
+\item \textup{(\leandecl{discrete_ivt_radius_seven}{3905})}
+  Whenever $k \ge 8$ and $m \in \Z$ satisfy $\Delta(k - 1) = m - 1$ and
+  $\Delta(k) = m + 1$, there exists $j \in \{1, 2, 3, 4, 5, 6, 7\}$ such that
+  $\Delta(k - j) = m$ or $\Delta(k + j) = m$.
+\item \textup{(\leandecl{a356081_conjecture_two}{7417},
+  \leandecl{a356081Diff_fibers_finite}{7502})}
+  One has $\{a_{56}(k) - a_{52}(k) : k \ge 1\} = \{m \in \Z : m \ge -5\}$,
+  completing the combined resolution \leandecl{oeis_a356081}{7616} of both
+  conjectures of Clark Kimberling. Moreover, for every $m \in \Z$, the fiber
+  $\{k \ge 1 : \Delta(k) = m\}$ is finite, and it is nonempty if and only if
+  $m \ge -5$.
+\end{enumerate}
+\end{theorem}
+
+Combining continued-fraction grid bounds with Ostrowski representation
+\cite{Ost22} (compare Kesten \cite{Kes66} for single-interval
+bounded-remainder sets) yields explicit logarithmic discrepancy and linear
+drift across all eight Kimberling sequences.
+
+\begin{theorem}[Ostrowski discrepancy, fourfold resonance law, and linear
+  drift]\label{thm:ost}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{a356052_ostrowski_discrepancy}{1725})}
+  For every integer $X \ge 1$,
+  \[
+    \left|N_{52}(X) - \frac{18\sqrt{2} - 15}{28}\, X\right|
+    \le 26 \lfloor\log_2 X\rfloor + 30.
+  \]
+\item \textup{(\leandecl{fourfold_resonance_defect_law}{1943})}
+  Each of OEIS A356052--A356059 has the natural density in $\Q(\sqrt{2})$
+  recorded in Table~\ref{tab:dens}, and the four pairwise differences obey
+  \[
+    d_{52} - d_{56} = +\Delta_*, \quad
+    d_{53} - d_{57} = -\Delta_*, \quad
+    d_{54} - d_{58} = -\Delta_*, \quad
+    d_{55} - d_{59} = +\Delta_*.
+  \]
+\item \textup{(\leandecl{asymptotic_slopes_and_linear_drift}{2422})}
+  For every integer $k \ge 1$,
+  \[
+    \left|a_{52}(k) - \frac{140 + 168\sqrt{2}}{141}\, k\right|
+      \le 70 \lfloor\log_2 k\rfloor + 220,
+    \qquad
+    \left|\Delta(k) - \frac{284 - 195\sqrt{2}}{282}\, k\right|
+      \le 70 \lfloor\log_2 k\rfloor + 223.
+  \]
+  In particular, as $k \to \infty$,
+  \begin{gather*}
+    \frac{a_{52}(k)}{k} \to \frac{140 + 168\sqrt{2}}{141}
+      = 2.6779282161\ldots,
+    \qquad
+    \frac{a_{56}(k)}{k} \to 2 + \frac{\sqrt{2}}{2}
+      = 2.7071067811\ldots, \\
+    \frac{\Delta(k)}{k} \to \frac{284 - 195\sqrt{2}}{282}
+      = 0.0291785650\ldots > 0.
+  \end{gather*}
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Exact natural densities of OEIS A356052--A356055 and A356056--A356059,
+with $\Delta_* = \frac{22\sqrt{2} - 31}{28} = 0.00402494\ldots$ and
+$\sum d_{\mathrm{int}} = \sum d_{\mathrm{comp}} = 1$.}
+\label{tab:dens}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Intersection & $d_{\mathrm{int}}$ & Decimal & Composition & $d_{\mathrm{comp}}$ & Decimal & Difference \\
+\midrule
+A356052 ($\cB(r) \cap \cB(s)$) & $\tfrac{18\sqrt{2} - 15}{28}$ & $0.37342300$ & A356056 ($u \circ v$) & $\tfrac{4 - \sqrt{2}}{7}$ & $0.36939806$ & $+\Delta_*$ \\[2pt]
+A356053 ($\cB(r) \cap \cB(s')$) & $\tfrac{15 - 4\sqrt{2}}{28}$ & $0.33368378$ & A356057 ($u \circ v'$) & $\tfrac{9\sqrt{2} - 8}{14}$ & $0.33770872$ & $-\Delta_*$ \\[2pt]
+A356054 ($\cB(r') \cap \cB(s)$) & $\tfrac{7 - 2\sqrt{2}}{28}$ & $0.14898475$ & A356058 ($u' \circ v$) & $\tfrac{5\sqrt{2} - 6}{7}$ & $0.15300969$ & $-\Delta_*$ \\[2pt]
+A356055 ($\cB(r') \cap \cB(s')$) & $\tfrac{21 - 12\sqrt{2}}{28}$ & $0.14390847$ & A356059 ($u' \circ v'$) & $\tfrac{26 - 17\sqrt{2}}{14}$ & $0.13988353$ & $+\Delta_*$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Organization of the paper}\label{subsec:org}
+
+Section~\ref{sec:res} develops quadratic irrationality in $\Q(\sqrt{2})$, the
+fractional-part Rayleigh--Beatty criterion, and the reduction to
+$\{x \gamma\} \in E_0$ (Theorem~\ref{thm:res}). Section~\ref{sec:drift}
+analyzes the convergents of $\gamma = [0; 1, 4, \overline{2}]$, establishes
+the Pell-type norm law $(14 p_m - 10 q_m)^2 - 2 q_m^2 = (-1)^{m - 1} \cdot 14$
+for $m \ge 1$ and the modular grid bounds, and proves
+Theorem~\ref{thm:conj1}(1) and Theorem~\ref{thm:ost}. Section~\ref{sec:ivt}
+classifies the six continuum cells of $G_0 = E_0 \cap (E_0 - \gamma \bmod 1)$
+and proves the radius-$7$ discrete intermediate value theorem
+(Theorem~\ref{thm:conj2}(2)). Section~\ref{sec:finish} combines pure integer
+quadratic certificates on $1 \le k \le 189$ and a $137$-interval monotone
+sandwich on $189 \le k \le 1005$ with block drift and the discrete
+intermediate value theorem to finish Theorems~\ref{thm:conj1} and
+\ref{thm:conj2}. Section~\ref{sec:lean} documents the Lean 4 formalization.
+
+\section{Rayleigh--Beatty Partitions and Single-Rotation Resonance}\label{sec:res}
+
+\subsection{Irrationality and Rayleigh complementation}\label{subsec:rayleigh}
+
+Infinite descent on $b \ge 1$ shows that $a^2 \ne 2 b^2$ for all $a, b \in \N$
+with $b \ge 1$; clearing denominators gives $a + b\sqrt{2} \ne 0$ for all
+$a, b \in \Q$ with $b \ne 0$ (\leandecl{q_add_q_sqrt2_ne_zero}{203}). Hence
+each of $r$, $s$, $r'$, and $s'$ is irrational and exceeds $1$, with
+\[
+  \frac{1}{r} = \frac{\sqrt{2}}{2}, \qquad
+  \frac{1}{r'} = \frac{2 - \sqrt{2}}{2}, \qquad
+  \frac{1}{s} = \frac{4\sqrt{2} - 2}{7}, \qquad
+  \frac{1}{s'} = \frac{9 - 4\sqrt{2}}{7},
+\]
+satisfying $\frac{1}{r} + \frac{1}{r'} = \frac{1}{s} + \frac{1}{s'} = 1$.
+Moreover, for every $x \in \N$ and all $a, b \in \Q$ with $x \ne 14 b$, one
+has $\{x \gamma\} \ne a + b\sqrt{2}$ (\leandecl{fract_gamma_ne}{229}), since
+$\{x \gamma\} = \frac{5 x}{7} - \lfloor x \gamma \rfloor +
+\frac{x}{14}\sqrt{2}$ has irrational coefficient $\frac{x}{14} \ne b$.
+
+\begin{lemma}[Fractional-part Beatty criterion and complementation;
+  \leandecl{inBeattySet_iff_fract}{325},
+  \leandecl{beatty_complement_iff}{371}]\label{lem:beatty}
+Let $\alpha > 1$ be irrational and let $x \ge 1$ be an integer.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item One has $x \in \cB(\alpha)$ if and only if
+  $\{x / \alpha\} > 1 - 1 / \alpha$.
+\item If $\beta > 1$ satisfies $\frac{1}{\alpha} + \frac{1}{\beta} = 1$, then
+  $x \in \cB(\beta)$ if and only if $x \notin \cB(\alpha)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), if $x = \lfloor n \alpha \rfloor$ with $n \ge 1$, irrationality of
+$\alpha$ gives $x < n \alpha < x + 1$, so
+$\lfloor x / \alpha \rfloor + 1 \le n < (x + 1)/\alpha$ and
+$\{x / \alpha\} = x / \alpha - \lfloor x / \alpha \rfloor > 1 - 1 / \alpha$.
+Conversely, if $\{x / \alpha\} > 1 - 1 / \alpha$, then
+$n = \lfloor x / \alpha \rfloor + 1 \ge 1$ satisfies
+$x / \alpha < n < (x + 1)/\alpha$, hence $\lfloor n \alpha \rfloor = x$.
+
+For (2), $\beta$ is irrational (since $n \beta = m$ with $n \ne 0$ implies
+$m \ne n$ and $(m - n)\alpha = m$). As $x / \alpha + x / \beta = x \in \Z$
+and $x / \alpha \notin \Z$, we have $\{x / \beta\} = 1 - \{x / \alpha\}$, and
+$\{x / \alpha\} \ne 1 - 1 / \alpha$ because otherwise
+$(x + 1)/\alpha = \lfloor x / \alpha \rfloor + 1 \in \Z_{\ge 1}$. Thus
+$\{x / \beta\} > 1 - 1 / \beta = 1 / \alpha$ holds if and only if
+$\{x / \alpha\} < 1 - 1 / \alpha$, which is equivalent to
+$x \notin \cB(\alpha)$ by (1).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:res}\textup{(1)}]
+By Lemma~\ref{lem:beatty}(2), $\N_{\ge 1} = \cB(r) \sqcup \cB(r') =
+\cB(s) \sqcup \cB(s')$, giving the fourfold intersection partition directly.
+For compositions, every slope $\alpha > 1$ makes
+$n \mapsto \lfloor n \alpha \rfloor$ strictly increasing on $\N$
+(\leandecl{beatty_strictMono}{444}) and positive on $\N_{\ge 1}$
+(\leandecl{beatty_pos}{456}). Each $x \ge 1$ therefore has either the unique
+representation $x = u(m)$ ($m \ge 1$, when $x \in \cB(r)$) or the unique
+representation $x = u'(m)$ ($m \ge 1$, when $x \in \cB(r')$), and in either
+case $m$ belongs exclusively to $\cB(s)$ (giving $m = v(k)$) or to $\cB(s')$
+(giving $m = v'(k)$) for a unique $k \ge 1$.
+\end{proof}
+
+\subsection{Reduction to the nine-interval resonance window}\label{subsec:window}
+
+\begin{proof}[Proof of Theorem~\ref{thm:res}\textup{(2)}]
+With $\gamma = \frac{10 + \sqrt{2}}{14}$, we have
+$7\gamma - 5 = \frac{\sqrt{2}}{2} = \frac{1}{r}$ and
+$8\gamma - 6 = \frac{4\sqrt{2} - 2}{7} = \frac{1}{s}$. Since
+$\{m z\} = \{m\{z\}\}$ for all $m \in \N$ and $z \in \R$
+(\leandecl{fract_nat_mul_fract}{562}), setting $t = \{x \gamma\} \in [0, 1)$
+for $x \ge 1$ yields $\{x / r\} = \{7 t\}$ (\leandecl{fract_div_r_eq}{570})
+and $\{x / s\} = \{8 t\}$ (\leandecl{fract_div_s_eq}{581}). By
+Lemma~\ref{lem:beatty}(1), $x \in \cB(r) \cap \cB(s)$ is equivalent to the
+simultaneous inequalities
+\[
+  \{7 t\} > 1 - \frac{\sqrt{2}}{2}
+  \qquad\text{and}\qquad
+  \{8 t\} > \frac{9 - 4\sqrt{2}}{7}.
+\]
+The $13$ points of $(\frac{1}{7}\Z \cup \frac{1}{8}\Z) \cap (0, 1)$, ordered
+as $0 < \frac{1}{8} < \frac{1}{7} < \frac{1}{4} < \frac{2}{7} < \frac{3}{8} <
+\frac{3}{7} < \frac{1}{2} < \frac{4}{7} < \frac{5}{8} < \frac{5}{7} <
+\frac{3}{4} < \frac{6}{7} < \frac{7}{8} < 1$, split $[0, 1)$ into $14$
+half-open cells on which $a = \lfloor 7 t \rfloor \in \{0, \dots, 6\}$ and
+$b = \lfloor 8 t \rfloor \in \{0, \dots, 7\}$ are constant. On the cell
+$(a, b)$ with upper endpoint $U_{a, b} = \min(\frac{a + 1}{7}, \frac{b + 1}{8})$,
+the joint condition reads
+\[
+  t > \frac{\max(8 a + 8,\, 7 b + 9)}{56} - \frac{\sqrt{2}}{14}.
+\]
+Using $1.4142135 < \sqrt{2} < 1.4142136$ (\leandecl{sqrt2_bounds}{156}), five
+cells are empty because $\max(8 a + 8, 7 b + 9) - 56 U_{a, b} \ge 6 >
+4\sqrt{2}$: specifically $(a, b) = (0, 1)$, $(1, 2)$, $(2, 3)$, $(5, 5)$, and
+$(6, 6)$, with differences $8, 7, 6, 6, 7$. Each of the remaining nine cells
+$(a, b) = (0, 0)$, $(1, 1)$, $(2, 2)$, $(3, 3)$, $(3, 4)$, $(4, 4)$,
+$(4, 5)$, $(5, 6)$, and $(6, 7)$ has difference in $\{2, 3, 4, 5\} <
+4\sqrt{2}$ and lower bound strictly above its left cell boundary, yielding
+precisely the nine pairwise disjoint open intervals $(L_0, R_0), \dots,
+(L_8, R_8)$ of Table~\ref{tab:E0} (\leandecl{joint_fract_iff_window}{681}).
+Summing their lengths gives
+\[
+  \sum_{i = 0}^{8} (R_i - L_i)
+  = \frac{9\sqrt{2}}{14}
+    - \frac{2 + 2 + 3 + 4 + 5 + 5 + 4 + 3 + 2}{56}
+  = \frac{9\sqrt{2}}{14} - \frac{30}{56}
+  = \frac{18\sqrt{2} - 15}{28}. \qedhere
+\]
+\end{proof}
+
+\section{Convergent Block Drift, Ostrowski Discrepancy, and Resonance Law}\label{sec:drift}
+
+\subsection{Continued-fraction convergents of \texorpdfstring{$\gamma$}{gamma}
+  and modular grid bounds}\label{subsec:cf}
+
+The slope $\gamma = \frac{10 + \sqrt{2}}{14}$ has the regular continued
+fraction $\gamma = [0; 1, 4, \overline{2}]$, since
+$\gamma^{-1} = 1 + \frac{4 - \sqrt{2}}{10 + \sqrt{2}}$,
+$\frac{10 + \sqrt{2}}{4 - \sqrt{2}} = 4 + (\sqrt{2} - 1)$, and
+$(\sqrt{2} - 1)^{-1} = \sqrt{2} + 1 = [2; \overline{2}]$. Define its
+$0$-indexed convergents $(p_m, q_m)_{m \ge 0}$ (\leandecl{convP}{779},
+\leandecl{convQ}{785}) by $(p_0, q_0) = (0, 1)$, $(p_1, q_1) = (1, 1)$,
+$(p_2, q_2) = (4, 5)$, and
+\[
+  p_{m + 3} = 2 p_{m + 2} + p_{m + 1},
+  \qquad
+  q_{m + 3} = 2 q_{m + 2} + q_{m + 1}
+  \qquad (m \ge 0).
+\]
+For $1 \le m \le 9$, the convergents $p_m / q_m$ are
+$\frac{1}{1}, \frac{4}{5}, \frac{9}{11}, \frac{22}{27}, \frac{53}{65},
+\frac{128}{157}, \frac{309}{379}, \frac{746}{915}, \frac{1801}{2209}$
+(\leandecl{conv9_vals}{968}).
+
+\begin{lemma}[Pell-type norm law and convergent error bound]\label{lem:pell}
+Define $A_m = 14 p_m - 10 q_m$ for $m \ge 0$ \textup{(\leandecl{convA}{851})}.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{conv_det}{821})}
+  For every $m \ge 0$, $p_{m + 1} q_m - p_m q_{m + 1} = (-1)^m$ and
+  $\gcd(p_m, q_m) = 1$, with $q_m \ge 1$; for every $m \ge 1$,
+  $q_m \ge 2^{m - 1}$ and $q_m < q_{m + 1}$.
+\item \textup{(\leandecl{conv_pell_pair}{859})}
+  For every $m \ge 1$, one has $A_m > 0$ and
+  $A_m^2 - 2 q_m^2 = (-1)^{m - 1} \cdot 14$.
+\item \textup{(\leandecl{conv_approx_err}{904})}
+  For every $m \ge 3$, one has
+  $q_m |q_m \gamma - p_m| < \frac{71}{200} = 0.355$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows by induction from
+$p_{m + 3} q_{m + 2} - p_{m + 2} q_{m + 3} =
+-(p_{m + 2} q_{m + 1} - p_{m + 1} q_{m + 2})$ and $q_{m + 3} \ge 2 q_{m + 2}$
+(\leandecl{convQ_ge_pow}{800}, \leandecl{convQ_mono}{812},
+\leandecl{conv_coprime}{834}).
+
+For (2), $A_m$ satisfies $A_{m + 3} = 2 A_{m + 2} + A_{m + 1}$ with
+$A_1 = 4$, $A_2 = 6$, and $A_3 = 16$, so $A_m > 0$ for all $m \ge 1$
+(\leandecl{convA_pos}{894}). Put $D_k = A_k^2 - 2 q_k^2$ and
+$B_k = A_{k + 1} A_k - 2 q_{k + 1} q_k$. At $k = 1, 2$ we have
+$D_1 = B_1 = 14$ and $D_2 = B_2 = -14$, and the recurrence propagates both
+identities via
+$D_{m + 3} = 4 D_{m + 2} + 4 B_{m + 1} + D_{m + 1}
+= (-1)^{m + 2}(-4 + 4 + 1) \cdot 14 = (-1)^{m + 2} \cdot 14$ and
+$B_{m + 3} = 2 D_{m + 3} + B_{m + 2} = (-1)^{m + 2} \cdot 14$.
+
+For (3), $q_m \gamma - p_m = -(A_m - \sqrt{2} q_m)/14$ and
+$|A_m^2 - 2 q_m^2| = 14$ yield $q_m |q_m \gamma - p_m| =
+q_m / (A_m + \sqrt{2} q_m)$. At $m = 3$, $\frac{11}{16 + 11\sqrt{2}}
+= 0.34858\ldots < \frac{71}{200}$. For $m \ge 4$, $q_m \ge 27$ gives
+$A_m^2 \ge 2 q_m^2 - 14 > (1.407 q_m)^2$, hence
+$A_m + \sqrt{2} q_m > (1.407 + 1.4142135) q_m = 2.8212135 q_m
+> \frac{200}{71} q_m$.
+\end{proof}
+
+\begin{lemma}[Two-sided modular grid estimate]\label{lem:grid}
+Let $p, q \in \N$ satisfy $q \ge 1$ and $\gcd(p, q) = 1$, let $\varepsilon > 0$
+satisfy $q |q \gamma - p| < \varepsilon$, let $0 \le L \le R \le 1$, and for
+$z_0 \in \R$ put
+$S(z_0; L, R) = \{t \in \{0, \dots, q - 1\} : L < \{z_0 + t \gamma\} < R\}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{interval_grid_lower}{1035})}
+  If $c \in \N$ obeys $c + \varepsilon \le q(R - L)$, then
+  $|S(z_0; L, R)| \ge c$.
+\item \textup{(\leandecl{interval_grid_upper}{1151})}
+  If $c \in \N$ obeys $q(R - L) + \varepsilon \le c$, then
+  $|S(z_0; L, R)| \le c$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Set $\delta = \gamma - p / q$ and
+$\varepsilon' = \frac{1}{2}(\varepsilon + q |q \gamma - p|) \in
+(q |q \gamma - p|, \varepsilon)$, so $|t \delta| < \varepsilon' / q$ for all
+$0 \le t < q$.
+
+For (1), assume $c \ge 1$ (so $c \le q$ and $c + \varepsilon' < q(R - L)$).
+Set $a = q L + \varepsilon'$ if $\delta < 0$ and $a = q L$ if $\delta \ge 0$,
+and put $m_0 = \lfloor a - q z_0 \rfloor + 1$. For each
+$j \in \{0, \dots, c - 1\}$, since $\gcd(p, q) = 1$, choose the unique
+$t_j \in \{0, \dots, q - 1\}$ with $t_j p = m_0 + j + q u_j$ ($u_j \in \Z$).
+Then $z_0 + t_j \gamma = u_j + w_j$ where
+$w_j = z_0 + (m_0 + j)/q + t_j \delta$, and
+$a < q z_0 + m_0 + j \le a + c$. Both for $\delta < 0$ (where
+$-\varepsilon' / q < t_j \delta \le 0$) and for $\delta \ge 0$ (where
+$0 \le t_j \delta < \varepsilon' / q$), one obtains
+$0 \le L < w_j < R \le 1$, so $\{z_0 + t_j \gamma\} = w_j \in (L, R)$ and
+$t_j \in S(z_0; L, R)$. Since $j \equiv t_j p - m_0 \pmod q$ and $c \le q$,
+the indices $t_0, \dots, t_{c - 1}$ are distinct, giving
+$|S(z_0; L, R)| \ge c$.
+
+For (2), set $a = q L$ if $\delta < 0$ and $a = q L - \varepsilon$ if
+$\delta \ge 0$, and let $m_0 = \lfloor a - q z_0 \rfloor + 1$. Each
+$t \in S(z_0; L, R)$ defines an integer
+$M(t) = t p - q \lfloor z_0 + t \gamma \rfloor
+= q(\{z_0 + t \gamma\} - t \delta - z_0)$ satisfying
+$a - q z_0 < M(t) < a - q z_0 + c$, hence $m_0 \le M(t) < m_0 + c$. Because
+$M(t_1) = M(t_2)$ implies $q \mid (t_1 - t_2) p$ and hence $t_1 = t_2$ by
+$\gcd(p, q) = 1$, we conclude $|S(z_0; L, R)| \le c$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj1}\textup{(1)}]
+Instantiate Lemmas~\ref{lem:pell} and \ref{lem:grid}(1) at $m = 9$, where
+$(p_9, q_9) = (1801, 2209)$, $\gcd(1801, 2209) = 1$, and
+$2209 |2209 \gamma - 1801| = 0.35355326\ldots < \varepsilon = \frac{71}{200}$.
+Across the nine intervals $(L_i, R_i)$ of Table~\ref{tab:E0},
+\[
+  2209(R_i - L_i) - \frac{71}{200} =
+  \begin{cases}
+    143.8948\ldots > 143, & i \in \{0, 1, 8\}, \\
+    104.4484\ldots > 104, & i \in \{2, 7\}, \\
+    65.0019\ldots > 65, & i \in \{3, 6\}, \\
+    25.5555\ldots > 25, & i \in \{4, 5\}.
+  \end{cases}
+\]
+For any $x_0 \in \N$, setting $z_0 = (x_0 + 1)\gamma$, summing over the nine
+disjoint components, and applying Theorem~\ref{thm:res}(2) gives
+$N_{52}(x_0 + 2209) - N_{52}(x_0) \ge \sum_{i = 0}^{8} c_i = 817$
+(\leandecl{block_2209_ge_817}{1297}). Thus $\cB(r) \cap \cB(s)$ is infinite,
+and taking $x_0 = a_{52}(k)$ ($k \ge 1$) yields
+$N_{52}(a_{52}(k) + 2209) \ge k + 817$, hence
+$a_{52}(k + 817) \le a_{52}(k) + 2209$. Conversely,
+$8 \cdot 817^2 - 2309^2 = 8431 > 0$ implies
+$817 s = \frac{817 + 817\sqrt{8}}{2} > 1563$ and
+$v(k + 817) \ge v(k) + 1563$, while $2 \cdot 1563^2 - 2210^2 = 1838 > 0$
+implies $1563 r > 2210$ and
+$a_{56}(k + 817) = \lfloor v(k + 817) r \rfloor \ge a_{56}(k) + 2210$.
+Subtracting yields $\Delta(k + 817) - \Delta(k) \ge 2210 - 2209 = 1$.
+\end{proof}
+
+\subsection{Ostrowski discrepancy, fourfold resonance law, and linear drift}\label{subsec:ost}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ost}]
+For part~(1), we first verify that $C(x_0, q_m) = N_{52}(x_0 + q_m) - N_{52}(x_0)$
+satisfies $|C(x_0, q_m) - d_{52} q_m| \le 13$ for every $m \ge 1$ and
+$x_0 \in \N$ (\leandecl{block_convQ_discrepancy}{1518}). When $m \in \{1, 2\}$,
+$q_m \in \{1, 5\}$ gives $|C(x_0, q_m) - d_{52} q_m| \le 5 \le 13$. When
+$m \ge 3$, applying Lemma~\ref{lem:grid} with $\varepsilon = \frac{71}{200}$
+to each $(L_i, R_i)$ shows
+$\bigl||S(z_0; L_i, R_i)| - q_m(R_i - L_i)\bigr| \le 1 + \frac{71}{200}
+= \frac{271}{200}$; summing over $0 \le i \le 8$ yields
+$|C(x_0, q_m) - d_{52} q_m| \le \frac{2439}{200} = 12.195 \le 13$. Next,
+following Ostrowski \cite{Ost22}, induction on $M \ge 0$ proves
+$|N_{52}(X) - d_{52} X| \le 26 \max(M - 1, 0) + 4$ whenever $X < q_{M + 1}$
+(\leandecl{ostrowski_level_bound}{1634}): the base cases $M = 0$ ($X = 0$) and
+$M = 1$ ($X \le 4$) are immediate, and for $M \ge 1$,
+$q_{M + 2} = 2 q_{M + 1} + q_M < 3 q_{M + 1}$ writes $X = c q_{M + 1} + \rho$
+with $c \in \{0, 1, 2\}$ and $0 \le \rho < q_{M + 1}$, giving
+$|N_{52}(X) - d_{52} X| \le |N_{52}(\rho) - d_{52} \rho| + 13 c
+\le 26 M + 4$. For any $X \ge 1$, setting $L = \lfloor\log_2 X\rfloor$ gives
+$X < 2^{L + 1} \le q_{L + 2}$ by Lemma~\ref{lem:pell}(1), so $M = L + 1$
+yields $|N_{52}(X) - d_{52} X| \le 26 L + 4 \le 26 L + 30$.
+
+For part~(2), every irrational $\alpha > 1$ obeys
+$N(\cB(\alpha); X) = \lfloor(X + 1)/\alpha\rfloor$ and hence
+$|N(\cB(\alpha); X) - X / \alpha| \le 1$
+(\leandecl{countUpTo_beatty_approx}{1738}). Theorem~\ref{thm:res}(1) implies
+\begin{gather*}
+  N_{53}(X) = N(\cB(r); X) - N_{52}(X), \qquad
+  N_{54}(X) = N(\cB(s); X) - N_{52}(X), \\
+  N_{55}(X) = N(\cB(r'); X) - N(\cB(s); X) + N_{52}(X),
+\end{gather*}
+giving $|N_{53}(X) - d_{53} X| \le 26\lfloor\log_2 X\rfloor + 31$,
+$|N_{54}(X) - d_{54} X| \le 26\lfloor\log_2 X\rfloor + 31$, and
+$|N_{55}(X) - d_{55} X| \le 26\lfloor\log_2 X\rfloor + 32$ for the values
+$d_{53}, d_{54}, d_{55}$ in Table~\ref{tab:dens}. For each composite sequence
+$f(k) = \lfloor\lfloor k \beta \rfloor \alpha\rfloor$ with $\alpha, \beta > 1$,
+the implications $k \le X / (\alpha \beta) \Rightarrow f(k) \le X \Rightarrow
+k < (X + 1 + \alpha)/(\alpha \beta)$ and $(1 + \alpha)/(\alpha \beta) < 2$
+yield $|N(\mathrm{range}(f); X) - X / (\alpha \beta)| \le 2$, furnishing
+$d_{56}, d_{57}, d_{58}, d_{59}$ in Table~\ref{tab:dens}. Dividing by $X$ as
+$X \to \infty$ proves all eight densities, and direct subtraction in
+$\Q(\sqrt{2})$ verifies $d_{52} - d_{56} = d_{55} - d_{59} = +\Delta_*$ and
+$d_{53} - d_{57} = d_{54} - d_{58} = -\Delta_*$.
+
+For part~(3), observe that
+$d_{52}^{-1} = \frac{28}{18\sqrt{2} - 15} = \frac{140 + 168\sqrt{2}}{141}
+< 2.68$. By Lemma~\ref{lem:gaps}(1) below (proved using only
+Section~\ref{sec:res}), $a_{52}(1) = 1$ and $a_{52}(k + 1) - a_{52}(k) \le 4$
+for $k \ge 1$, so $a_{52}(k) \le 4 k$ and
+$\lfloor\log_2 a_{52}(k)\rfloor \le \lfloor\log_2 k\rfloor + 2$. Substituting
+$X = a_{52}(k)$ (where $N_{52}(X) = k$) into part~(1) gives
+\[
+  \left|a_{52}(k) - \frac{140 + 168\sqrt{2}}{141}\, k\right|
+  = d_{52}^{-1}\bigl|k - d_{52} a_{52}(k)\bigr|
+  \le 2.68\bigl(26(\lfloor\log_2 k\rfloor + 2) + 30\bigr)
+  \le 70\lfloor\log_2 k\rfloor + 220.
+\]
+Meanwhile $r s = 2 + \frac{\sqrt{2}}{2}$ and
+$|a_{56}(k) - (2 + \frac{\sqrt{2}}{2}) k| < r + 1 < 3$. Since
+$(2 + \frac{\sqrt{2}}{2}) - \frac{140 + 168\sqrt{2}}{141}
+= \frac{284 - 195\sqrt{2}}{282} > 0$ (as
+$284^2 - 2 \cdot 195^2 = 4606 > 0$), the triangle inequality yields
+$|\Delta(k) - \frac{284 - 195\sqrt{2}}{282} k| \le
+70\lfloor\log_2 k\rfloor + 223$, and dividing by $k$ gives all three limits.
+\end{proof}
+
+\section{Six-Cell Gap Classification and the Radius-7 Discrete IVT}\label{sec:ivt}
+
+Because $\Delta(47) = -5$, $\Delta(189 + 817 n) \ge n + 1 \to +\infty$, and
+$\Delta(k) - \Delta(k - 1) \le 2$, an upward crossing can bypass an integer
+$m$ only when $\Delta(k - 1) = m - 1$ and $\Delta(k) = m + 1$, forcing
+simultaneously $a_{56}(k) - a_{56}(k - 1) = 3$ and
+$a_{52}(k) - a_{52}(k - 1) = 1$. Classifying all local gap configurations of
+$a_{52}$ around a unit gap and pairing them with universal window bounds for
+$a_{56}$ forces $m$ to appear within distance $7$ of $k$.
+
+\begin{lemma}[Universal gap and composition window bounds]\label{lem:gaps}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textup{(\leandecl{a356052_gap_bounds}{2352})}
+  For every integer $x \ge 1$, some $d \in \{1, 2, 3, 4\}$ satisfies
+  $x + d \in \cB(r) \cap \cB(s)$; hence
+  $1 \le a_{52}(k + 1) - a_{52}(k) \le 4$ for every $k \ge 1$.
+\item \textup{(\leandecl{a356056_window_bound}{2493})}
+  For every $k \in \N$ and every $D \in \{1, 2, 3, 4, 5, 6\}$, the increment
+  $a_{56}(k + D) - a_{56}(k)$ lies in the closed interval $[L_D^*, U_D^*]$,
+  given for $D = 1, \dots, 6$ by $[1, 3]$, $[4, 6]$, $[7, 9]$, $[9, 12]$,
+  $[12, 15]$, and $[15, 17]$.
+\item For every $k \ge 1$, one has $-3 \le \Delta(k + 1) - \Delta(k) \le 2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), an explicit monotone chain of $28$ open pullbacks
+$U_{d, i, m} = (L_i - d\gamma + m, R_i - d\gamma + m) \cap (0, 1)$ with
+$d \in \{1, 2, 3, 4\}$, $0 \le i \le 8$, and $m \in \Z$ covers $(0, 1)$
+except for five isolated boundary points:
+\[
+  \frac{5 - 3\sqrt{2}}{14}, \qquad
+  \frac{29 - 16\sqrt{2}}{56}, \qquad
+  \frac{9 - 4\sqrt{2}}{14}, \qquad
+  \frac{15 - 2\sqrt{2}}{14}, \qquad
+  \frac{67 - 8\sqrt{2}}{56}.
+\]
+For $x \ge 1$, the point $t = \{x \gamma\}$ has positive $\sqrt{2}$-coefficient
+$x / 14 > 0$, whereas $0$ and these five points have nonpositive
+$\sqrt{2}$-coefficients $0, -\frac{3}{14}, -\frac{2}{7}, -\frac{2}{7},
+-\frac{1}{7}, -\frac{1}{7}$. By \leandecl{fract_gamma_ne}{229}, $t$ lies in
+some $U_{d, i, m}$, so $\{(x + d)\gamma\} \in (L_i, R_i) \subseteq E_0$
+(\leandecl{fract_add_gamma_mem}{2079}) and $x + d \in \cB(r) \cap \cB(s)$ by
+Theorem~\ref{thm:res}(2). Taking $x = a_{52}(k)$ gives
+$1 \le a_{52}(k + 1) - a_{52}(k) \le 4$.
+
+For (2), set $v_D^- = \lfloor D s \rfloor$ and $v_D^+ = v_D^- + 1$ (giving
+the pairs $(1, 2)$, $(3, 4)$, $(5, 6)$, $(7, 8)$, $(9, 10)$, and $(11, 12)$
+for $D = 1, \dots, 6$). Then $v(k) + v_D^- \le v(k + D) \le v(k) + v_D^+$ and
+$\lfloor v_D^- r \rfloor \le a_{56}(k + D) - a_{56}(k) \le
+\lfloor v_D^+ r \rfloor + 1$, matching $[L_D^*, U_D^*]$ for $1 \le D \le 6$.
+Part~(3) follows by subtracting the $D = 1$ bounds from part~(1).
+\end{proof}
+
+\begin{lemma}[Six-cell classification of unit gaps]\label{lem:cells}
+Let $k \ge 8$ satisfy $a_{52}(k) = a_{52}(k - 1) + 1$, and put
+$x = a_{52}(k - 1)$ and $t = \{x \gamma\}$. Then $x \ge 19$, and $t$ lies in
+one of the six disjoint open cells $C_0, \dots, C_5$ of
+Table~\ref{tab:cells} \textup{(\leandecl{gap1_fract_six_cells}{2630})}, formed
+from the four-interval unit-gap locus
+$G_0 = E_0 \cap (E_0 - \gamma \bmod 1)$ \textup{(\leandecl{gap1_window_four}{2583})}
+of total measure $\frac{8\sqrt{2} - 11}{14} = 0.02240774\ldots$ by deleting
+$c_1 = -\frac{8}{7} + \frac{15}{14}\sqrt{2}$ and
+$c_2 = \frac{19}{7} - \frac{17}{14}\sqrt{2}$. On each cell $C_\ell$, the $13$
+consecutive gaps $(a_{52}(k + i - 6) - a_{52}(k + i - 7))_{i = 0}^{12}$ equal
+row $\ell$ of Table~\ref{tab:cells}.
+\end{lemma}
+
+\begin{table}[ht]
+\centering
+\caption{The six open cells $C_0, \dots, C_5$ of
+$G_0 = E_0 \cap (E_0 - \gamma \bmod 1)$ and their invariant $13$-gap vectors
+around $a_{52}(k) - a_{52}(k - 1) = 1$ ($k \ge 8$).}
+\label{tab:cells}
+\small
+\begin{tabular}{@{}cll@{}}
+\toprule
+Cell & Open interval for $t = \{x \gamma\}$ & Consecutive $13$-gap vector $(g_{-6}, \dots, g_{-1}, 1, g_1, \dots, g_6)$ \\
+\midrule
+$C_0$ & $\bigl(\tfrac{9}{28} - \tfrac{\sqrt{2}}{7},\ \tfrac{1}{8}\bigr)$ & $(2, 2, 2, 4, 4, 2, 1, 2, 2, 2, 4, 4, 2)$ \\[2pt]
+$C_1$ & $\bigl(\tfrac{25}{56} - \tfrac{\sqrt{2}}{7},\ \tfrac{1}{4}\bigr)$ & $(2, 4, 4, 2, 2, 2, 1, 2, 4, 4, 2, 2, 2)$ \\[2pt]
+$C_2$ & $\bigl(\tfrac{4}{7} - \tfrac{\sqrt{2}}{7},\ -\tfrac{8}{7} + \tfrac{15}{14}\sqrt{2}\bigr)$ & $(4, 4, 2, 2, 2, 4, 1, 2, 4, 2, 2, 2, 4)$ \\[2pt]
+$C_3$ & $\bigl(-\tfrac{8}{7} + \tfrac{15}{14}\sqrt{2},\ \tfrac{3}{8}\bigr)$ & $(2, 4, 2, 2, 2, 4, 1, 2, 4, 2, 2, 2, 4)$ \\[2pt]
+$C_4$ & $\bigl(\tfrac{67}{56} - \tfrac{\sqrt{2}}{7},\ \tfrac{19}{7} - \tfrac{17}{14}\sqrt{2}\bigr)$ & $(4, 2, 2, 2, 4, 2, 1, 4, 2, 2, 2, 4, 2)$ \\[2pt]
+$C_5$ & $\bigl(\tfrac{19}{7} - \tfrac{17}{14}\sqrt{2},\ 1\bigr)$ & $(4, 2, 2, 2, 4, 2, 1, 4, 2, 2, 2, 4, 4)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Direct check on $\{1, \dots, 18\}$ shows
+$\{1 \le y \le 18 : \{y \gamma\} \in E_0\} = \{1, 5, 7, 9, 11, 15\}$, so
+$x = a_{52}(k - 1) \ge a_{52}(7) = 19$. By Theorem~\ref{thm:res}(2),
+$t \in E_0$ and $\{t + \gamma\} \in E_0$. When $t + \gamma < 1$, i.e.,
+$t < \frac{4 - \sqrt{2}}{14} = 0.18469\ldots$, necessarily $t \in (L_0, R_0)$
+and $t + \gamma \in (L_8, R_8)$, giving $t \in C_0$. When $t + \gamma \ge 1$,
+the intersection $(L_i, R_i) \cap (L_j + 1 - \gamma, R_j + 1 - \gamma)$ is
+nonempty exclusively for $(i, j) \in \{(1, 0), (2, 1), (8, 7)\}$, yielding
+$C_1$, $(\frac{4}{7} - \frac{\sqrt{2}}{7}, \frac{3}{8})$, and
+$(\frac{67}{56} - \frac{\sqrt{2}}{7}, 1)$. Moreover $t \ne c_2$ because
+$x \ge 1 \ne -17$, and $t \ne c_1$ because matching the $\sqrt{2}$-coefficient
+would force $x = 15$ whereas $15\gamma - c_1 = \frac{83}{7} \notin \Z$. Hence
+$t \in C_\ell$ for a unique $\ell \in \{0, \dots, 5\}$.
+
+On each cell $C_\ell$ (\leandecl{cell0_offsets}{2909},
+\leandecl{cell1_offsets}{3037}, \leandecl{cell2_offsets}{3165},
+\leandecl{cell3_offsets}{3297}, \leandecl{cell4_offsets}{3425},
+\leandecl{cell5_offsets}{3553}), as $\sigma \in \Z$ ranges from the leftmost
+cumulative offset $s_0 \in \{-18, -16\}$ to the rightmost offset
+$s_{13} \in \{17, 19\}$, one has $x + \sigma \ge 19 - 18 = 1$, and for a
+unique integer $m_{\ell, \sigma}$ the translate
+$C_\ell + \sigma \gamma - m_{\ell, \sigma}$ lies either strictly inside a
+single open component $(L_i, R_i)$ of $E_0$ or inside one of the nine
+complementary closed intervals $[0, L_0], [R_0, L_1], \dots, [R_7, L_8]$
+(\leandecl{not_inResonanceWindow_of_gap}{2727}). Membership of $x + \sigma$ in
+$\cB(r) \cap \cB(s)$ is therefore constant over $t \in C_\ell$ and fixes the
+exact $13$-gap vector in Table~\ref{tab:cells}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj2}\textup{(2)}]
+Suppose $k \ge 8$ satisfies $\Delta(k - 1) = m - 1$ and $\Delta(k) = m + 1$.
+By Lemma~\ref{lem:gaps}, necessarily $a_{56}(k) - a_{56}(k - 1) = 3$ and
+$a_{52}(k) - a_{52}(k - 1) = 1$. For $0 \le i \le 13$, put
+$u_i = a_{56}(k + i - 7)$, $s_i = a_{52}(k + i - 7) - a_{52}(k - 1)$, and
+$d_i = \Delta(k + i - 7) - m = u_i - u_6 - s_i - 1$, so that $u_7 = u_6 + 3$,
+$d_6 = -1$, $d_7 = +1$, and $L_D^* \le u_{i + D} - u_i \le U_D^*$ for every
+$D \in \{1, 2, 3, 6\}$ by Lemma~\ref{lem:gaps}(2). Note the discrete
+continuity rule: whenever a step has $g = s_{i + 1} - s_i = 2$, the bound
+$u_{i + 1} - u_i \in \{1, 2, 3\}$ forces $d_{i + 1} - d_i \in \{-1, 0, 1\}$,
+so $d$ cannot change sign across consecutive $g = 2$ steps without vanishing.
+By Lemma~\ref{lem:cells}, the offset tuple $(s_0, \dots, s_{13})$ arises from
+one of $C_0, \dots, C_5$; assuming $d_i \ne 0$ for all
+$i \in \{0, \dots, 5, 8, \dots, 13\}$, every cell yields a linear
+contradiction:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Cell $C_0$.} Here $(s_0, \dots, s_5) = (-16, -14, -12, -10, -6,
+  -2)$ and $(s_8, \dots, s_{13}) = (3, 5, 7, 11, 15, 17)$. From
+  $u_{12} - u_6 \le 17$ we get $d_{12} = u_{12} - u_6 - 16 \le 1$. If
+  $d_{12} \le -1$, then $u_{12} - u_6 \le 15$, while $u_{13} - u_7 \ge 15$
+  gives $u_{13} - u_6 \ge 18$, hence $u_{12} - u_6 = 15$, $u_{13} - u_6 = 18$,
+  and $d_{13} = 0$. If $d_{12} = 1$, then $u_{12} - u_6 = 17$, which with
+  $u_{12} - u_{11} \le 3$, $u_{11} - u_5 \le 17$, and $u_6 - u_3 \le 9$ forces
+  $d_3 = u_3 - u_6 + 9 \ge 0$ (using $u_9 - u_3 \le 17$ and $d_9 \ge 1$ along
+  $g_1 = g_2 = 2$), while $u_6 - u_0 \ge 15$ gives $d_0 = u_0 - u_6 + 15 \le 0$
+  across the three $g = 2$ steps $g_{-4} = g_{-5} = g_{-6} = 2$, forcing
+  $0 \in \{d_0, d_1, d_2, d_3\}$.
+\item \emph{Cell $C_1$.} On the right, $(s_{10}, \dots, s_{13}) = (11, 13, 15,
+  17)$ with $g_4 = g_5 = g_6 = 2$. Since $u_{13} - u_7 \ge 15$, we have
+  $d_{13} = u_{13} - u_6 - 18 \ge 0$, while $u_{10} - u_7 \le 9$ gives
+  $d_{10} = u_{10} - u_6 - 12 \le 0$, forcing $0 \in \{d_{10}, d_{11}, d_{12},
+  d_{13}\}$.
+\item \emph{Cells $C_2$ and $C_3$.} Both share $(s_1, \dots, s_{12}) =
+  (-14, -10, -8, -6, -4, 0, 1, 3, 7, 9, 11, 13)$. From $u_9 - u_7 \in [4, 6]$
+  and $d_9 \ne 0$, either $d_9 = -1$ ($u_9 - u_6 = 7$), in which case
+  $u_{12} - u_6 \ge 15$ gives $d_{12} \ge 1$ across $g_3 = g_4 = g_5 = 2$ and
+  forces $0 \in \{d_{10}, d_{11}\}$, or $d_9 = 1$ ($u_9 - u_6 = 9$), in which
+  case $u_7 - u_5 \le 6$ forces $d_5 = u_5 - u_6 + 3 \ge 0$ (as $d_5 \le -1$
+  gives $u_6 - u_5 \ge 4$, impossible since $u_6 - u_5 \le 3$) and
+  $u_8 - u_2 \ge 15$ with $u_8 - u_6 \le 6$ (and $u_9 - u_3 \le 17$) lowers
+  $d_2 = u_2 - u_6 + 9 \le 0$ across $g_{-2} = g_{-3} = g_{-4} = 2$, forcing
+  $0 \in \{d_2, d_3, d_4, d_5\}$.
+\item \emph{Cells $C_4$ and $C_5$.} Both share the left--right dual inner
+  offsets $(s_1, \dots, s_{12}) = (-12, -10, -8, -6, -2, 0, 1, 5, 7, 9, 11,
+  15)$: on the right, $d_8 = u_8 - u_6 - 6 \le 0$ and $g_2 = g_3 = g_4 = 2$
+  force $d_{11} \le -1$, i.e., $u_{11} - u_6 \le 11$, after which
+  $u_{11} - u_5 \ge 15$ forces $u_6 - u_5 = 3$, $u_7 - u_4 \le 9$ gives
+  $d_4 = u_4 - u_6 + 5 \ge -1$ (in fact $u_{10} - u_4 \le 17$ with
+  $d_{10} \le -1$ and $u_7 - u_1 \ge 15$ trap $0 \in \{d_1, d_2, d_3, d_4\}$
+  across $g_{-3} = g_{-4} = g_{-5} = 2$).
+\end{enumerate}
+Hence $d_i = 0$ for some $i \in \{0, \dots, 5, 8, \dots, 13\}$, proving
+Theorem~\ref{thm:conj2}(2). The radius $7$ is sharp and is first realized at
+$k = 294$ and $m = 13$, where
+\[
+  \bigl(\Delta(287), \dots, \Delta(300)\bigr) - 13
+  = (0, 1, 2, 2, 1, -1, -1, 1, 2, 3, 4, 3, 1, 2). \qedhere
+\]
+\end{proof}
+
+\section{Quadratic Integer Certificates and Completion of the Proofs}\label{sec:finish}
+
+\subsection{Pure integer quadratic certificates}\label{subsec:certs}
+
+Every finite-index value of $a_{52}(k)$ and $a_{56}(k)$ is verified by exact
+natural-number inequalities without irrational approximation, formalized in
+\leandecl{inA356052_of_cert}{3985}, \leandecl{a356056_of_cert}{4091}, and
+\leandecl{a356056_certB}{4196}:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For $x, n_r \ge 1$, $x = \lfloor n_r r \rfloor$ holds iff
+  $x^2 \le 2 n_r^2 < (x + 1)^2$; and $x \notin \cB(r)$ holds whenever
+  $2 n_r^2 < x^2$ and $(x + 1)^2 \le 2(n_r + 1)^2$ for some $n_r \in \N$.
+\item For $x \ge 1$ and $1 \le n_s \le 2 x$, $x = \lfloor n_s s \rfloor$ holds
+  iff $(2 x - n_s)^2 \le 8 n_s^2 < (2 x + 2 - n_s)^2$; and $x \notin \cB(s)$
+  holds whenever $n_s \le 2 x$, $n_s + 1 \le 2 x + 2$,
+  $8 n_s^2 < (2 x - n_s)^2$, and $(2 x + 1 - n_s)^2 \le 8(n_s + 1)^2$.
+\item For $k, v_k, u_k \in \N$ with $k \le 2 v_k$, one has $v(k) = v_k$ and
+  $a_{56}(k) = u_k$ whenever $(2 v_k - k)^2 \le 8 k^2 < (2 v_k + 2 - k)^2$ and
+  $u_k^2 \le 2 v_k^2 < (u_k + 1)^2$.
+\end{enumerate}
+
+\subsection{Completion of the main theorems}\label{subsec:done}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj1}\textup{(2)--(4)}]
+Stepping $x$ from $1$ to $509$ with the inclusion and exclusion certificates
+above verifies $N_{52}(509) = 189$ and determines $a_{52}(k)$ for every
+$1 \le k \le 189$ (with $a_{52}(188) = 507$ and $a_{52}(189) = 509$). Pairing
+with the composition certificates for $a_{56}(k)$ ($1 \le k \le 188$, with
+$a_{56}(188) = 507$) proves (\leandecl{base_188_all}{7309}) that on
+$1 \le k \le 188$, one has $a_{52}(k) = a_{56}(k)$ iff $k \in \cZ_{33}$, and
+$\Delta(k) \ge -5$ with equality iff $k \in \{47, 52, 53\}$, realized at
+$(130, 125)$, $(145, 140)$, and $(147, 142)$.
+
+Across the drift base $189 \le k \le 1005 = 188 + 817$, certifying $816$
+strictly increasing elements $509 < x_{190} < \dots < x_{1005} = 2687$ of
+$\cB(r) \cap \cB(s)$ yields $N_{52}(x_j) \ge j$ and thus $a_{52}(j) \le x_j$
+for $190 \le j \le 1005$ (with $a_{52}(189) = x_{189} = 509$). Covering
+$[189, 1005]$ by $137$ contiguous subintervals $[k_1, k_2]$ (from
+$[189, 189], [190, 190], [191, 192]$ through $[984, 994], [995, 1005]$) with
+$x_{k_2} < a_{56}(k_1)$ on each (for instance $x_{189} = 509 < 510 =
+a_{56}(189)$ and $x_{1005} = 2687 < 2692 = a_{56}(995)$), monotonicity yields
+$a_{52}(k) \le a_{52}(k_2) \le x_{k_2} < a_{56}(k_1) \le a_{56}(k)$ for every
+$k \in [k_1, k_2]$ (\leandecl{sandwich_lt}{6734}), hence for all
+$189 \le k \le 1005$ (\leandecl{a356052_lt_a356056_base}{7299}).
+
+By strong induction on $k \ge 189$, the base covers $189 \le k \le 1005$, and
+for $k \ge 1006$ Theorem~\ref{thm:conj1}(1) and the induction hypothesis on
+$k - 817 \ge 189$ yield $\Delta(k) \ge \Delta(k - 817) + 1 \ge 2 > 0$, proving
+part~(2). Since $\Delta(k) \ge 1$ excludes both $0$ and $-5$ for $k \ge 189$,
+combining with $1 \le k \le 188$ gives $\cZ = \cZ_{33}$, $|\cZ| = 33$,
+$\max \cZ = 188$ (resolving Conjecture~(1)), and the exact minimum and
+minimizer triple of part~(4).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj2}\textup{(1) and (3)}]
+For (1), Lemma~\ref{lem:gaps} shows that the three difference sets lie in
+$\{1, 2, 3, 4\}$, $\{1, 2, 3\}$, and $\{-3, -2, -1, 0, 1, 2\}$. Each value is
+realized explicitly: $a_{52}(k + 1) - a_{52}(k)$ takes $1, 2, 3, 4$ at
+$k = 8, 2, 16, 1$ ($22 - 21$, $7 - 5$, $45 - 42$, $5 - 1$);
+$a_{56}(k + 1) - a_{56}(k)$ takes $1, 2, 3$ at $k = 23, 3, 1$ ($63 - 62$,
+$9 - 7$, $4 - 1$); and $\Delta(k + 1) - \Delta(k)$ takes $-3, -2, -1, 0, 1, 2$
+at $k = 81, 12, 1, 3, 2, 8$ ($0 - 3$, $-1 - 1$, $-1 - 0$, $0 - 0$,
+$0 - (-1)$, $2 - 0$).
+
+For (3), Theorem~\ref{thm:conj1}(4) gives $\Delta(k) \ge -5$ for all $k \ge 1$.
+Conversely, for $-5 \le m \le 1$, the values $-5, -4, -3, -2, -1, 0, 1$ are
+attained at $k = 47, 46, 19, 20, 2, 1, 5$, with pairs $(a_{52}(k), a_{56}(k))$
+equal to $(130, 125)$, $(128, 124)$, $(53, 50)$, $(55, 53)$, $(5, 4)$,
+$(1, 1)$, and $(11, 12)$. For $m \ge 2$, iterating Theorem~\ref{thm:conj1}(1)
+gives $\Delta(189 + 817 n) \ge n + 1$, so $\{k \ge 1 : \Delta(k) \ge m\}$ is
+nonempty; let $k$ be its minimum. If $\Delta(k) > m$, since
+$(\Delta(1), \dots, \Delta(7)) = (0, -1, 0, 0, 1, 0, -1)$ all lie below
+$m \ge 2$, we have $k \ge 8$, $\Delta(k - 1) \le m - 1$, and
+$\Delta(k) - \Delta(k - 1) \le 2$ by Lemma~\ref{lem:gaps}(3), forcing
+$\Delta(k - 1) = m - 1$ and $\Delta(k) = m + 1$. Theorem~\ref{thm:conj2}(2)
+then supplies $j \in \{1, \dots, 7\}$ with $\Delta(k - j) = m$ (and
+$k - j \ge 1$) or $\Delta(k + j) = m$. Thus
+$\{\Delta(k) : k \ge 1\} = \{m \in \Z : m \ge -5\}$, proving Conjecture~(2).
+Finally, for any $m \in \Z$, let $q = \max(m + 6, 0) \in \N$; every
+$k > 817(q + 1)$ satisfies $\Delta(k) \ge \Delta(k - 817(q + 1)) + q + 1
+\ge -5 + q + 1 \ge m + 2 > m$ by Theorem~\ref{thm:conj1}(1) and (4), so
+$\{k \ge 1 : \Delta(k) = m\} \subseteq \{1, \dots, 817(q + 1)\}$ is finite,
+and nonempty iff $m \ge -5$.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+The complete proof is formalized in Lean 4 against Mathlib
+(\code{v4.35.0-rc2}) in the standalone module \code{OeisA356081.lean}
+($7{,}628$ lines in namespace \code{OeisA356081}, comprising $21$ public
+definitions, $16$ exported theorems, and $213$ private helper declarations)
+using only the four Mathlib imports \code{Mathlib.Analysis.Real.Sqrt},
+\code{Mathlib.Data.Nat.Log}, \code{Mathlib.Data.Nat.Nth}, and
+\code{Mathlib.Data.Set.Card}. The module compiles with warnings treated as
+errors, the full Mathlib standard linter set enabled, strict explicit binders,
+default elaboration heartbeat budgets throughout, zero unproved assumptions,
+zero reflection or decision-procedure tactics, and zero custom axioms: all
+$16$ exported theorems depend strictly on \code{propext},
+\code{Classical.choice}, and \code{Quot.sound}, and are independently
+validated via \code{Challenge.lean} and \code{Solution.lean}.
+Table~\ref{tab:lean} indexes the $21$ public definitions and $16$ exported
+theorems.
+
+\begin{table}[ht]
+\centering
+\caption{Public definitions and exported theorems in \code{OeisA356081.lean}.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Declaration & Kind & Line & Mathematical content \\
+\midrule
+\code{InBeattySet} & \texttt{def} & \texttt{\#L55} & Beatty set $\cB(\alpha) = \{\lfloor n \alpha \rfloor : n \ge 1\}$ \\
+\code{slopeR} & \texttt{def} & \texttt{\#L59} & Primary slope $r = \sqrt{2}$ (OEIS A001951) \\
+\code{slopeS} & \texttt{def} & \texttt{\#L63} & Secondary slope $s = \frac{1}{2} + \sqrt{2}$ (OEIS A137803) \\
+\code{compSlopeR} & \texttt{def} & \texttt{\#L67} & Complementary slope $r' = 2 + \sqrt{2}$ (OEIS A001952) \\
+\code{compSlopeS} & \texttt{def} & \texttt{\#L71} & Complementary slope $s' = \frac{9 + 4\sqrt{2}}{7}$ (OEIS A137804) \\
+\code{resonanceSlope} & \texttt{def} & \texttt{\#L76} & Single-rotation slope $\gamma = \frac{10 + \sqrt{2}}{14}$ \\
+\code{resonanceDefect} & \texttt{def} & \texttt{\#L81} & Resonance defect $\Delta_* = \frac{22\sqrt{2} - 31}{28}$ \\
+\code{InA356052} & \texttt{def} & \texttt{\#L85} & Intersection $\cB(r) \cap \cB(s)$ (OEIS A356052) \\
+\code{InA356053} & \texttt{def} & \texttt{\#L89} & Intersection $\cB(r) \cap \cB(s')$ (OEIS A356053) \\
+\code{InA356054} & \texttt{def} & \texttt{\#L93} & Intersection $\cB(r') \cap \cB(s)$ (OEIS A356054) \\
+\code{InA356055} & \texttt{def} & \texttt{\#L97} & Intersection $\cB(r') \cap \cB(s')$ (OEIS A356055) \\
+\code{a356052} & \texttt{def} & \texttt{\#L101} & Enumeration $a_{52}(k)$ of OEIS A356052 \\
+\code{a356056} & \texttt{def} & \texttt{\#L105} & Composition $\lfloor\lfloor k s \rfloor r\rfloor$ (OEIS A356056) \\
+\code{a356057} & \texttt{def} & \texttt{\#L109} & Composition $\lfloor\lfloor k s' \rfloor r\rfloor$ (OEIS A356057) \\
+\code{a356058} & \texttt{def} & \texttt{\#L113} & Composition $\lfloor\lfloor k s \rfloor r'\rfloor$ (OEIS A356058) \\
+\code{a356059} & \texttt{def} & \texttt{\#L117} & Composition $\lfloor\lfloor k s' \rfloor r'\rfloor$ (OEIS A356059) \\
+\code{a356081Diff} & \texttt{def} & \texttt{\#L121} & Signed difference $\Delta(k) = a_{56}(k) - a_{52}(k)$ \\
+\code{countUpTo} & \texttt{def} & \texttt{\#L125} & Counting function $N(P; X)$ on $\{1, \dots, X\}$ \\
+\code{InSeqRange} & \texttt{def} & \texttt{\#L129} & Positive-index range $\{f(k) : k \ge 1\}$ \\
+\code{InResonanceWindow} & \texttt{def} & \texttt{\#L135} & Nine-interval open window $E_0 \subset (0, 1)$ \\
+\code{a356081Terms} & \texttt{def} & \texttt{\#L147} & Exact $33$-element set $\cZ_{33}$ of OEIS A356081 \\
+\midrule
+\code{intersection_partition_fourfold} & \texttt{thm} & \texttt{\#L463} & Thm.~\ref{thm:res}(1): partition A356052--A356055 \\
+\code{composition_partition_fourfold} & \texttt{thm} & \texttt{\#L476} & Thm.~\ref{thm:res}(1): partition A356056--A356059 \\
+\code{single_rotation_resonance_iff} & \texttt{thm} & \texttt{\#L689} & Thm.~\ref{thm:res}(2): $x \in \mathrm{A356052} \iff \{x\gamma\} \in E_0$ \\
+\code{pell_block_strict_drift} & \texttt{thm} & \texttt{\#L1511} & Thm.~\ref{thm:conj1}(1): $\Delta(k + 817) \ge \Delta(k) + 1$ \\
+\code{a356052_ostrowski_discrepancy} & \texttt{thm} & \texttt{\#L1725} & Thm.~\ref{thm:ost}(1): $|N_{52}(X) - d_{52} X| \le 26\lfloor\log_2 X\rfloor + 30$ \\
+\code{fourfold_resonance_defect_law} & \texttt{thm} & \texttt{\#L1943} & Thm.~\ref{thm:ost}(2): eight densities and $(\pm\Delta_*)$ law \\
+\code{asymptotic_slopes_and_linear_drift} & \texttt{thm} & \texttt{\#L2422} & Thm.~\ref{thm:ost}(3): $O(\log k)$ slopes and linear drift \\
+\code{discrete_ivt_radius_seven} & \texttt{thm} & \texttt{\#L3905} & Thm.~\ref{thm:conj2}(2): sharp radius-$7$ discrete IVT \\
+\code{a356052_lt_a356056_of_gt_188} & \texttt{thm} & \texttt{\#L7328} & Thm.~\ref{thm:conj1}(2): $a_{52}(k) < a_{56}(k)$ for $k \ge 189$ \\
+\code{a356081_eq_terms} & \texttt{thm} & \texttt{\#L7342} & Thm.~\ref{thm:conj1}(3): exact equality $\cZ = \cZ_{33}$ \\
+\code{a356081_conjecture_one} & \texttt{thm} & \texttt{\#L7360} & Thm.~\ref{thm:conj1}(3): finiteness, $\max 188$, $|\cZ| = 33$ \\
+\code{a356081Diff_min_and_minimizers} & \texttt{thm} & \texttt{\#L7375} & Thm.~\ref{thm:conj1}(4): $\Delta(k) \ge -5$, equality on $\{47, 52, 53\}$ \\
+\code{a356081_conjecture_two} & \texttt{thm} & \texttt{\#L7417} & Thm.~\ref{thm:conj2}(3): exact range $\{m \in \Z : m \ge -5\}$ \\
+\code{a356081Diff_fibers_finite} & \texttt{thm} & \texttt{\#L7502} & Thm.~\ref{thm:conj2}(3): finite fibers, nonempty iff $m \ge -5$ \\
+\code{exact_gap_and_difference_sets} & \texttt{thm} & \texttt{\#L7534} & Thm.~\ref{thm:conj2}(1): exact consecutive-difference sets \\
+\code{oeis_a356081} & \texttt{thm} & \texttt{\#L7616} & Combined proof of Conjectures (1) and (2) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{11}
+
+\bibitem{AS03}
+J.-P. Allouche and J.~Shallit, \emph{Automatic Sequences: Theory,
+Applications, Generalizations}, Cambridge University Press, Cambridge, 2003,
+doi:10.1017/CBO9780511546563.
+
+\bibitem{Bea26}
+S.~Beatty, \emph{Problem 3173}, Amer. Math. Monthly \textbf{33} (1926), no.~3,
+159, doi:10.2307/2300153.
+
+\bibitem{BF81}
+M.~Boshernitzan and A.~S. Fraenkel, \emph{Nonhomogeneous spectra of numbers},
+Discrete Math. \textbf{34} (1981), no.~3, 325--327,
+doi:10.1016/0012-365X(81)90013-3.
+
+\bibitem{Fra69}
+A.~S. Fraenkel, \emph{The bracket function and complementary sets of
+integers}, Canad. J. Math. \textbf{21} (1969), 6--27,
+doi:10.4153/CJM-1969-002-7.
+
+\bibitem{Kes66}
+H.~Kesten, \emph{On a conjecture of Erd\H{o}s and Sz\"usz related to uniform
+distribution mod~$1$}, Acta Arith. \textbf{12} (1966), no.~2, 193--212,
+doi:10.4064/aa-12-2-193-212.
+
+\bibitem{Kim22}
+C.~Kimberling, \emph{Entries A356052--A356059 and A356081 in The On-Line
+Encyclopedia of Integer Sequences}, OEIS Foundation Inc., July 26, 2022
+(A356081 rev.~4, August 3, 2022; A356052 rev.~10 and A356056 rev.~12, March
+23, 2025), \url{https://oeis.org/A356081}, \url{https://oeis.org/A356052},
+\url{https://oeis.org/A356056}.
+
+\bibitem{Ost22}
+A.~Ostrowski, \emph{Bemerkungen zur Theorie der Diophantischen
+Approximationen}, Abh. Math. Sem. Univ. Hamburg \textbf{1} (1922), no.~1,
+77--98, doi:10.1007/BF02940581.
+
+\bibitem{SSZ26}
+L.~Schaeffer, J.~Shallit, and S.~Zor\v{c}i\'c, \emph{Beatty sequences for a
+quadratic irrational: Decidability and applications}, Discrete Math.
+\textbf{349} (2026), no.~9, 115183, doi:10.1016/j.disc.2026.115183.
+
+\bibitem{Sha22}
+J.~Shallit, \emph{The Logical Approach to Automatic Sequences: Exploring
+Combinatorics on Words with Walnut}, London Math. Soc. Lecture Note Ser.,
+vol.~482, Cambridge University Press, Cambridge, 2022,
+doi:10.1017/9781108775267.
+
+\bibitem{Sko57}
+Th.~Skolem, \emph{On certain distributions of integers in pairs with given
+differences}, Math. Scand. \textbf{5} (1957), 57--68,
+doi:10.7146/math.scand.a-10490.
+
+\bibitem{Wey16}
+H.~Weyl, \emph{\"Uber die Gleichverteilung von Zahlen mod. Eins}, Math. Ann.
+\textbf{77} (1916), no.~3, 313--352, doi:10.1007/BF01475864.
+
+\end{thebibliography}
+
+\end{document}

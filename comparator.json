@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA356081.intersection_partition_fourfold",
+    "OeisA356081.composition_partition_fourfold",
+    "OeisA356081.single_rotation_resonance_iff",
+    "OeisA356081.pell_block_strict_drift",
+    "OeisA356081.a356052_ostrowski_discrepancy",
+    "OeisA356081.fourfold_resonance_defect_law",
+    "OeisA356081.asymptotic_slopes_and_linear_drift",
+    "OeisA356081.discrete_ivt_radius_seven",
+    "OeisA356081.a356052_lt_a356056_of_gt_188",
+    "OeisA356081.a356081_eq_terms",
+    "OeisA356081.a356081_conjecture_one",
+    "OeisA356081.a356081Diff_min_and_minimizers",
+    "OeisA356081.a356081_conjecture_two",
+    "OeisA356081.a356081Diff_fibers_finite",
+    "OeisA356081.exact_gap_and_difference_sets",
+    "OeisA356081.oeis_a356081"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
